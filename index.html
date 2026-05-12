@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Order Request</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#1a0a08;--surface:#2d1410;--surface2:#3d1e18;
+  --border:#5a2a22;--primary:#c41230;--accent:#d4a030;
+  --text:#f5e8d8;--muted:#b09080;--danger:#ff4444;
+  --radius:8px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+html,body{min-height:100%;font-family:'Inter',system-ui,sans-serif;background:var(--bg);color:var(--text);font-size:14px;line-height:1.5;}
+body{display:flex;align-items:flex-start;justify-content:center;padding:32px 16px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:32px;width:100%;max-width:560px;}
+.logo{font-size:13px;font-weight:700;color:var(--primary);margin-bottom:4px;letter-spacing:.04em;}
+h1{font-size:22px;font-weight:700;margin-bottom:4px;}
+.subtitle{font-size:13px;color:var(--muted);margin-bottom:28px;}
+.form-group{margin-bottom:16px;}
+label{display:block;font-size:11px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.06em;font-weight:500;}
+.required::after{content:' *';color:var(--primary);}
+input,textarea,select{width:100%;padding:10px 13px;background:var(--surface2);border:1px solid var(--border);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:13px;outline:none;transition:border-color .15s;resize:vertical;}
+input:focus,textarea:focus{border-color:var(--primary);}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:12px 20px;border-radius:var(--radius);border:none;cursor:pointer;font-family:inherit;font-size:14px;font-weight:600;transition:all .15s;margin-top:8px;}
+.btn-primary{background:var(--primary);color:#f5e8d8;}.btn-primary:hover{filter:brightness(1.1);}
+.btn-primary:disabled{opacity:.6;pointer-events:none;}
+.btn-text{display:contents;}
+.spinner{width:16px;height:16px;border:2px solid rgba(245,232,216,.3);border-top-color:#f5e8d8;border-radius:50%;animation:spin .7s linear infinite;display:none;}
+.btn.loading .spinner{display:block;}
+.btn.loading .btn-text{opacity:0;}
+.success-box{display:none;text-align:center;padding:32px 20px;}
+.success-icon{font-size:48px;margin-bottom:12px;}
+.success-box h2{font-size:20px;font-weight:700;margin-bottom:8px;}
+.success-box p{color:var(--muted);font-size:13px;margin-bottom:20px;}
+.another-btn{background:none;border:1px solid var(--border);border-radius:var(--radius);color:var(--muted);padding:9px 20px;font-family:inherit;font-size:13px;cursor:pointer;transition:all .15s;}
+.another-btn:hover{border-color:var(--primary);color:var(--primary);}
+.error-msg{color:var(--danger);font-size:12px;margin-top:8px;display:none;}
+@keyframes spin{to{transform:rotate(360deg);}}
+@media(max-width:500px){.grid{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+<div class="card">
+  <div id="form-view">
+    <div class="logo">Facility Manager</div>
+    <h1>Order Request</h1>
+    <p class="subtitle">Submit a purchase or supply request. Admin will review and follow up.</p>
+
+    <div class="grid">
+      <div class="form-group">
+        <label class="required">Your Name</label>
+        <input type="text" id="f-name" autocomplete="name" placeholder="Full name"/>
+      </div>
+      <div class="form-group">
+        <label class="required">Your Email</label>
+        <input type="email" id="f-email" autocomplete="email" placeholder="you@example.com"/>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="required">Item Name</label>
+      <input type="text" id="f-item" placeholder="e.g. Nitrile Gloves (Large, Box of 100)"/>
+    </div>
+
+    <div class="form-group">
+      <label>Vendor / Supplier</label>
+      <input type="text" id="f-vendor" placeholder="e.g. Amazon, Grainger, local pharmacy..."/>
+    </div>
+
+    <div class="form-group">
+      <label>Item Details</label>
+      <textarea id="f-details" rows="3" placeholder="Size, quantity, model number, link, or any other specifics..."></textarea>
+    </div>
+
+    <div class="form-group">
+      <label class="required">Purpose / Reason</label>
+      <textarea id="f-purpose" rows="3" placeholder="Why is this item needed?"></textarea>
+    </div>
+
+    <div id="err-msg" class="error-msg"></div>
+
+    <button class="btn btn-primary" id="submit-btn" onclick="submitForm()">
+      <div class="spinner"></div>
+      <span class="btn-text">Submit Request</span>
+    </button>
+  </div>
+
+  <div id="success-view" class="success-box">
+    <div class="success-icon">&#10003;</div>
+    <h2>Request Submitted</h2>
+    <p>Your order request has been recorded.</p>
+    <button class="another-btn" onclick="resetForm()">Submit another request</button>
+  </div>
+</div>
+
+<script>
+var G = {};
+['submitOrderRequest'].forEach(function(fn){
+  G[fn]=function(){
+    var a=Array.prototype.slice.call(arguments);
+    return new Promise(function(res,rej){
+      google.script.run
+        .withSuccessHandler(res)
+        .withFailureHandler(function(e){rej(e);})
+        [fn].apply(null,a);
+    });
+  };
+});
+
+function v(id){return (document.getElementById(id)||{}).value||'';}
+
+function showError(msg){
+  var el=document.getElementById('err-msg');
+  el.textContent=msg;
+  el.style.display=msg?'block':'none';
+}
+
+async function submitForm(){
+  showError('');
+  var name    = v('f-name').trim();
+  var email   = v('f-email').trim();
+  var item    = v('f-item').trim();
+  var purpose = v('f-purpose').trim();
+
+  if(!name)   {showError('Your name is required.');return;}
+  if(!email)  {showError('Your email is required.');return;}
+  if(!item)   {showError('Item name is required.');return;}
+  if(!purpose){showError('Purpose is required.');return;}
+
+  var btn=document.getElementById('submit-btn');
+  btn.classList.add('loading');
+  btn.disabled=true;
+
+  try{
+    var r=await G.submitOrderRequest({
+      name:    name,
+      email:   email,
+      item_name:   item,
+      vendor:      v('f-vendor'),
+      item_details:v('f-details'),
+      purpose: purpose,
+    });
+    if(r&&r.success){
+      document.getElementById('form-view').style.display='none';
+      document.getElementById('success-view').style.display='block';
+    } else {
+      showError('Submission failed. Please try again.');
+    }
+  }catch(e){
+    showError('Error: '+String(e.message||e));
+  }
+
+  btn.classList.remove('loading');
+  btn.disabled=false;
+}
+
+function resetForm(){
+  ['f-name','f-email','f-item','f-vendor','f-details','f-purpose'].forEach(function(id){
+    var el=document.getElementById(id);if(el)el.value='';
+  });
+  showError('');
+  document.getElementById('form-view').style.display='block';
+  document.getElementById('success-view').style.display='none';
+}
+</script>
+</body>
+</html>
